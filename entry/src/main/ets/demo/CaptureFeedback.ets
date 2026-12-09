@@ -32,6 +32,10 @@ export class CaptureFeedback {
     CaptureFeedback.foreground = value;
   }
 
+  static isForeground(): boolean {
+    return CaptureFeedback.foreground;
+  }
+
   static async setEnabled(value: boolean): Promise<void> {
     CaptureFeedback.enabled = value;
     AppStorage.SetOrCreate('captureFeedbackEnabled', value);

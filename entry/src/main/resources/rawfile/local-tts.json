@@ -28,13 +28,13 @@
                   },
                   {
                       "filename":  "tokens.txt",
-                      "size":  19591,
-                      "sha256":  "56209b2bf609d5ac1d66ede6dae7bf5254bd3f8aa24c4a6823713d5b884d87ba"
+                      "size":  21660,
+                      "sha256":  "53c89546cb7dee899ee140ab586f018a87cb5e1cd6ed3c1460e1f3dd8472ef36"
                   },
                   {
                       "filename":  "lexicon.txt",
-                      "size":  1363705,
-                      "sha256":  "38b886d46aefa50da6322a64d72fd595d5f4fae1051adb160d647541b1e0a4a2"
+                      "size":  1430080,
+                      "sha256":  "557ca9261b424bc77595e87679163c0cd2486e4e9f0181f4238f81ebe42000ec"
                   },
                   {
                       "filename":  "phone.fst",
@@ -52,5 +52,5 @@
                       "sha256":  "743f402181fcfebf76cc2f0546b71fa26476e626fbe4e460fb7b4c3a7a8bd5bd"
                   }
               ],
-    "total_bytes":  131103774
+    "total_bytes":  131172218
 }

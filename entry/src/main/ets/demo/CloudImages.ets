@@ -6,6 +6,11 @@ import { parseMinimapRoi } from './MinimapTracker';
 import { inspectCloudPixels } from './CloudImageQuality';
 import { padMinimapRgba } from './MinimapCrop';
 
+export interface CloudCropResult {
+  packed: Uint8Array;
+  info: CloudImage;
+}
+
 export interface CloudImage {
   url: string;
   geometry: string;
@@ -15,10 +20,11 @@ export interface CloudImage {
   sourceAspectRatio?: number;
   cropBounds?: number[];
   issue?: string;
+  packedBytes?: Uint8Array;
 }
 
 export async function cropCloudMinimap(bytes: Uint8Array, roi: string,
-  capturedAt: number, frameId: string, square: boolean = false): Promise<CloudImage> {
+  capturedAt: number, frameId: string, square: boolean = false, resizeTarget: number = 512): Promise<CloudImage> {
   const region = parseMinimapRoi(roi);
   if (!bytes.byteLength || bytes.byteLength > 16 * 1024 * 1024) {
     throw new Error('截图为空或超过16 MiB');
@@ -28,6 +34,7 @@ export async function cropCloudMinimap(bytes: Uint8Array, roi: string,
   const packer = image.createImagePacker();
   let pixels: image.PixelMap | undefined;
   let padded: image.PixelMap | undefined;
+  let resized: image.PixelMap | undefined;
   try {
     const info = await source.getImageInfo();
     const size = info.size;
@@ -42,8 +49,14 @@ export async function cropCloudMinimap(bytes: Uint8Array, roi: string,
     pixels = await source.createPixelMap({ editable: true, desiredPixelFormat: image.PixelMapFormat.RGBA_8888 });
     await pixels.crop({ x: left, y: top,
       size: { width: width, height: height } });
-    const scale = Math.min(1, 512 / Math.max(width, height));
-    if (scale < 1) await pixels.scale(scale, scale);
+
+    // Resize to target size (bilinear interpolation, matching HoK behaviour)
+    // When resizeTarget is set, scale the cropped minimap to exactly resizeTarget × resizeTarget.
+    const scaleToTarget = resizeTarget / Math.max(width, height);
+    if (Math.abs(scaleToTarget - 1) > 0.001) {
+      await pixels.scale(scaleToTarget, scaleToTarget);
+    }
+
     const croppedSize = (await pixels.getImageInfo()).size;
     const croppedPixels = new ArrayBuffer(croppedSize.width * croppedSize.height * 4);
     await pixels.readPixelsToBuffer(croppedPixels);
@@ -70,15 +83,33 @@ export async function cropCloudMinimap(bytes: Uint8Array, roi: string,
       sourceAspectRatio: size.width / size.height,
       cropBounds: [left / size.width, top / size.height, width / size.width, height / size.height],
       issue: issue,
-      geometry: `${size.width}x${size.height}:${region.join(',')}:${width},${height}:${square ? 'pad' : 'rect'}`,
+      packedBytes: packed,
+      geometry: `${size.width}x${size.height}:${region.join(',')}:${croppedSize.width},${croppedSize.height}:${square ? 'pad' : 'rect'}`,
       capturedAt: capturedAt, frameId: frameId
     };
   } finally {
+    await resized?.release();
     await padded?.release();
     await pixels?.release();
     await source.release();
     await packer.release();
   }
+}
+
+/**
+ * Crop and resize minimap to 768x768 for the HoK locate pipeline.
+ * This matches the TARGET_SIZE in BattleApi and HoK's image_process.py.
+ */
+export async function cropBattleMinimap(bytes: Uint8Array, roi: string,
+  capturedAt: number, frameId: string): Promise<CloudImage> {
+  return cropCloudMinimap(bytes, roi, capturedAt, frameId, false, 768);
+}
+
+export async function cropCloudMinimapBytes(bytes: Uint8Array, roi: string,
+  capturedAt: number, frameId: string): Promise<CloudCropResult> {
+  const info = await cropCloudMinimap(bytes, roi, capturedAt, frameId);
+  if (!info.packedBytes) throw new Error('裁剪图片字节为空');
+  return { packed: info.packedBytes, info };
 }
 
 async function isCloudSourceBlack(encoded: ArrayBuffer, width: number, height: number): Promise<boolean> {
@@ -121,4 +152,22 @@ export async function selectCloudScreenshot(): Promise<Uint8Array | undefined> {
   } finally {
     fs.closeSync(file);
   }
+}
+
+/**
+ * Save a CloudImage (already cropped & packed) to a local PNG file for Gewu NPU inference.
+ * Returns the absolute file path.
+ */
+export async function saveMinimapForNpu(image: CloudImage, cacheDir: string): Promise<string> {
+  if (!image.packedBytes) throw new Error('裁剪图片字节为空');
+  const path = `${cacheDir}/gewu_minimap_${Date.now()}.png`;
+  const file = fs.openSync(path, fs.OpenMode.CREATE | fs.OpenMode.WRITE_ONLY | fs.OpenMode.TRUNC);
+  try {
+    const buf: ArrayBuffer = image.packedBytes.buffer.slice(
+      image.packedBytes.byteOffset, image.packedBytes.byteOffset + image.packedBytes.byteLength);
+    fs.writeSync(file.fd, buf);
+  } finally {
+    fs.closeSync(file);
+  }
+  return path;
 }

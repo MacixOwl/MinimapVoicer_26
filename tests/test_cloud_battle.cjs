@@ -484,7 +484,7 @@ async function main() {
     assert.equal(state.open.size, 0);
     const call = state.calls[0];
     assert.equal(call.options.header.Authorization, 'Bearer test-key-never-log');
-    assert.equal(call.body.model, 'qwen3.6-flash');
+    assert.equal(call.body.model, 'qwen4-max');
     assert.equal(call.body.enable_thinking, false);
     assert.equal(call.body.stream, false);
     assert.equal(call.body.temperature, 0.1);

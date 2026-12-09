@@ -1,5 +1,6 @@
 #include "runtime.h"
 #include "screen_capture.h"
+#include "gewu_llm.h"
 #include <napi/native_api.h>
 #include <cmath>
 #include <cstring>
@@ -8,7 +9,8 @@
 #include <stdexcept>
 
 namespace {
-enum class Operation { START, STOP, SPEECH, SCREEN_STATUS, SCREEN_START, SCREEN_STOP, SCREEN_READ };
+enum class Operation { START, STOP, SPEECH, SCREEN_STATUS, SCREEN_START, SCREEN_STOP, SCREEN_READ,
+    GEWU_INIT, GEWU_ASK, GEWU_DESTROY };
 struct Work {
     napi_async_work work = nullptr;
     napi_deferred deferred = nullptr;
@@ -37,6 +39,12 @@ void Execute(napi_env, void* data)
             gamevoice::StopScreen();
         } else if (work.operation == Operation::SCREEN_READ) {
             work.frame = gamevoice::ReadScreen(work.args[0]);
+        } else if (work.operation == Operation::GEWU_INIT) {
+            work.result = Gewu::InitSession(work.args[0], work.args[1]);
+        } else if (work.operation == Operation::GEWU_ASK) {
+            work.result = Gewu::AskGewuLLM(work.args[0]);
+        } else if (work.operation == Operation::GEWU_DESTROY) {
+            Gewu::DestroySession();
         }
     } catch (const std::exception& error) {
         work.error = error.what();
@@ -132,6 +140,9 @@ napi_value ScreenStatus(napi_env env, napi_callback_info info) { return Queue(en
 napi_value ScreenStart(napi_env env, napi_callback_info info) { return Queue(env, info, Operation::SCREEN_START, 3); }
 napi_value ScreenStop(napi_env env, napi_callback_info info) { return Queue(env, info, Operation::SCREEN_STOP, 0); }
 napi_value ScreenRead(napi_env env, napi_callback_info info) { return Queue(env, info, Operation::SCREEN_READ, 1); }
+napi_value GewuInit(napi_env env, napi_callback_info info) { return Queue(env, info, Operation::GEWU_INIT, 2); }
+napi_value GewuAsk(napi_env env, napi_callback_info info) { return Queue(env, info, Operation::GEWU_ASK, 1); }
+napi_value GewuDestroy(napi_env env, napi_callback_info info) { return Queue(env, info, Operation::GEWU_DESTROY, 0); }
 
 napi_value Init(napi_env env, napi_value exports)
 {
@@ -142,7 +153,10 @@ napi_value Init(napi_env env, napi_value exports)
         {"screenStatus", nullptr, ScreenStatus, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"startScreen", nullptr, ScreenStart, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"stopScreen", nullptr, ScreenStop, nullptr, nullptr, nullptr, napi_default, nullptr},
-        {"readScreen", nullptr, ScreenRead, nullptr, nullptr, nullptr, napi_default, nullptr}
+        {"readScreen", nullptr, ScreenRead, nullptr, nullptr, nullptr, napi_default, nullptr},
+        {"gewuInit", nullptr, GewuInit, nullptr, nullptr, nullptr, napi_default, nullptr},
+        {"gewuAsk", nullptr, GewuAsk, nullptr, nullptr, nullptr, napi_default, nullptr},
+        {"gewuDestroy", nullptr, GewuDestroy, nullptr, nullptr, nullptr, napi_default, nullptr}
     };
     napi_define_properties(env, exports, sizeof(methods) / sizeof(methods[0]), methods);
     return exports;

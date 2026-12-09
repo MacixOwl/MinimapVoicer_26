@@ -24,7 +24,7 @@ target_include_directories(espeak-include INTERFACE
 add_subdirectory("${ESPEAK_SOURCE}/src/ucd-tools" ucd)
 add_subdirectory("${ESPEAK_SOURCE}/src/libespeak-ng" espeak)
 
-set(service_sources runtime.cpp speech.cpp screen_capture.cpp
+set(service_sources runtime.cpp speech.cpp screen_capture.cpp gewu_llm.cpp
   "${SMARTSERVE_SOURCE}/applications/smartserve_server/server_http.cpp"
   "${SMARTSERVE_SOURCE}/applications/smartserve_server/router/router.cpp"
   "${SMARTSERVE_SOURCE}/applications/smartserve_server/router/startup_scan.cpp")
@@ -77,5 +77,5 @@ else()
   target_compile_definitions(gamevoice PRIVATE SMART_SERVE_USE_HILOG=1)
   target_link_libraries(gamevoice PRIVATE
     "${SMARTSERVE_DEPS}/lib/libssl.a" "${SMARTSERVE_DEPS}/lib/libcrypto.a"
-    ace_napi.z hilog_ndk.z z dl m)
+    ace_napi.z hilog_ndk.z qos_ndk.z z dl m)
 endif()

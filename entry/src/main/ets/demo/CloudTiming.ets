@@ -1,5 +1,5 @@
-export const CLOUD_FRAME_MAX_AGE_MS: number = 30000;
-export const LIVE_FRAME_MAX_AGE_MS: number = 8000;
+export const CLOUD_FRAME_MAX_AGE_MS: number = 90000;
+export const LIVE_FRAME_MAX_AGE_MS: number = 90000;
 export const LIVE_CAPTURE_INTERVAL_MS: number = 1000;
 
 export class CloudFrameExpiredError extends Error {
@@ -21,5 +21,5 @@ export function liveRequestBudgetMs(capturedAt: number): number {
   assertCloudFrameFresh(capturedAt, LIVE_FRAME_MAX_AGE_MS);
   const remaining = LIVE_FRAME_MAX_AGE_MS - Math.max(0, Date.now() - capturedAt) - 1000;
   if (remaining <= 0) throw new CloudFrameExpiredError('截图已接近过期，等待最新画面');
-  return Math.min(6000, remaining);
+  return Math.min(90000, remaining);
 }

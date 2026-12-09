@@ -1,13 +1,40 @@
 {
   "app": {
-    "signingConfigs": [],
+    "signingConfigs": [
+      {
+        "name": "default",
+        "type": "HarmonyOS",
+        "material": {
+          "certpath": "C:\\Users\\13123\\.ohos\\config\\default_MinimapVoicer_26_4gP3ePvfi8gzSKv7alVImCR_MFb3iTyCdmIv7Q653vs=.cer",
+          "keyAlias": "debugKey",
+          "keyPassword": "0000001B4C28DB2DA8B1402DFC42236CDE6B00200E5F9D2ED080101523F7150B498E4584DE34F8CA70C0AF",
+          "profile": "C:\\Users\\13123\\.ohos\\config\\default_MinimapVoicer_26_4gP3ePvfi8gzSKv7alVImCR_MFb3iTyCdmIv7Q653vs=.p7b",
+          "signAlg": "SHA256withECDSA",
+          "storeFile": "C:\\Users\\13123\\.ohos\\config\\default_MinimapVoicer_26_4gP3ePvfi8gzSKv7alVImCR_MFb3iTyCdmIv7Q653vs=.p12",
+          "storePassword": "0000001B018465020AC60735CF33CB02F25AC08D0605930AD916B4D894FDF7AAC180367478CACCA95AADA6"
+        }
+      },
+      {
+        "name": "mate802",
+        "type": "HarmonyOS",
+        "material": {
+          "certpath": "C:\\Users\\13123\\.ohos\\config\\mate802_MinimapVoicer_26_4gP3ePvfi8gzSKv7alVImCR_MFb3iTyCdmIv7Q653vs=.cer",
+          "keyAlias": "debugKey",
+          "keyPassword": "0000001BB958838E21FDC3D4F89D9874558D86E30521D21952C69055F48D7BDBBEFEFA585CE6554A92573C",
+          "profile": "C:\\Users\\13123\\.ohos\\config\\mate802_MinimapVoicer_26_4gP3ePvfi8gzSKv7alVImCR_MFb3iTyCdmIv7Q653vs=.p7b",
+          "signAlg": "SHA256withECDSA",
+          "storeFile": "C:\\Users\\13123\\.ohos\\config\\mate802_MinimapVoicer_26_4gP3ePvfi8gzSKv7alVImCR_MFb3iTyCdmIv7Q653vs=.p12",
+          "storePassword": "0000001B3BC2FE24D5AF7E8D77917635B4D19842945861E764D60C79B90B3F39A11725A348008941C067F5"
+        }
+      }
+    ],
     "products": [
       {
         "name": "default",
         "signingConfig": "default",
         "compatibleSdkVersion": "5.0.0(12)",
-        "compileSdkVersion": "26.0.1",
-        "targetSdkVersion": "26.0.1",
+        "compileSdkVersion": "26.0.0",
+        "targetSdkVersion": "26.0.0",
         "runtimeOS": "HarmonyOS"
       }
     ]

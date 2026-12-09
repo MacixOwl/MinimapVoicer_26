@@ -141,7 +141,7 @@ export class CloudBattleApi {
       model: config.model.trim(), temperature: 0.1, stream: false, max_tokens: 96, enable_thinking: false,
       messages: [{ role: 'system', content: cloudBattlePrompt(config.allyColor) }, { role: 'user', content: content }]
     };
-    const budgetMs = live ? liveRequestBudgetMs(current.capturedAt) : 18000;
+    const budgetMs = live ? liveRequestBudgetMs(current.capturedAt) : 90000;
     const request = http.createHttp();
     this.pending = request;
     const startedAt = Date.now();
@@ -154,7 +154,7 @@ export class CloudBattleApi {
           method: http.RequestMethod.POST,
           header: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${config.apiKey.trim()}` },
           extraData: JSON.stringify(body),
-          connectTimeout: live ? Math.min(3000, budgetMs) : 8000,
+          connectTimeout: 90000,
           readTimeout: budgetMs, expectDataType: http.HttpDataType.STRING
         });
         response = live ? await Promise.race<http.HttpResponse>([pending,

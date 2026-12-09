@@ -17,6 +17,16 @@ declare module 'libgamevoice.so' {
   export default gamevoice;
 }
 
+declare module 'libgewullm.so' {
+  interface GewuLLMNative {
+    gewuInit(modelId: string, device: string): Promise<string>;
+    gewuAsk(inputJson: string): Promise<string>;
+    gewuDestroy(): Promise<string>;
+  }
+  const gewullm: GewuLLMNative;
+  export default gewullm;
+}
+
 declare module 'libphonetts.so' {
   interface PhoneTts {
     initialize(directory: string): Promise<void>;
