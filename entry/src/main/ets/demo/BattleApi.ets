@@ -17,7 +17,7 @@ import { CloudImage } from './CloudImages';
 import { LOCATE_SYSTEM_PROMPT, LOCATE_USER1_PROMPT, LOCATE_USER2_PROMPT } from './GamePrompt';
 import { handleJson, getPassName, LLMOutput } from './PASSPipeline';
 import { MapQuery, MAP_W, MAP_H } from './MapQuery';
-import { CLOUD_FRAME_MAX_AGE_MS, LIVE_FRAME_MAX_AGE_MS, CloudFrameExpiredError,
+import { CLOUD_FRAME_MAX_AGE_MS, LIVE_FRAME_MAX_AGE_MS, CloudFrameExpiredError, BattleLlmError,
   assertCloudFrameFresh, liveRequestBudgetMs } from './CloudTiming';
 import { GewuLLM, GewuRequest, GewuResult } from './GewuLLM';
 
@@ -354,7 +354,7 @@ export class BattleApi {
       try {
         result = JSON.parse(response.result) as ChatReply;
       } catch (_e) {
-        throw new Error('未返回有效JSON');
+        throw new BattleLlmError('未返回有效JSON');
       }
 
       // Track token usage
@@ -371,12 +371,12 @@ export class BattleApi {
 
       const choice: ChatChoice | undefined = (result.choices && result.choices.length > 0) ? result.choices[0] : undefined;
       if (choice && choice.finish_reason === 'length') {
-        throw new Error('回复被截断，跳过播报');
+        throw new BattleLlmError('回复被截断，跳过播报');
       }
 
       const llmText: string = (choice && choice.message && choice.message.content) ? choice.message.content : '';
       if (!llmText.trim()) {
-        throw new Error('模型未返回有效内容');
+        throw new BattleLlmError('模型未返回有效内容');
       }
 
       // Step 1: Parse LLM JSON coordinates
@@ -391,7 +391,7 @@ export class BattleApi {
         }
         llmJson = JSON.parse(raw) as Object;
       } catch (_e) {
-        throw new Error('模型未返回有效JSON坐标');
+        throw new BattleLlmError('模型未返回有效JSON坐标');
       }
 
       // Step 2: Scale coordinates to 320x288 pixel space
@@ -449,12 +449,17 @@ export class BattleApi {
     const startedAt: number = Date.now();
     ++this._requests;
 
-    const result: GewuResult = await this.gewu.ask(
-      new GewuRequest(modelType, modelId, device, imagePath, LOCATE_SYSTEM_PROMPT, LOCATE_USER1_PROMPT, LOCATE_USER2_PROMPT)
-    );
+    let result: GewuResult;
+    try {
+      result = await this.gewu.ask(
+        new GewuRequest(modelType, modelId, device, imagePath, LOCATE_SYSTEM_PROMPT, LOCATE_USER1_PROMPT, LOCATE_USER2_PROMPT)
+      );
+    } catch (error) {
+      throw new BattleLlmError(`Gewu 请求失败，跳过本帧：${(error as Error).message}`);
+    }
 
     const llmText: string = result.content ?? '';
-    if (!llmText.trim()) throw new Error('Gewu 未返回有效内容');
+    if (!llmText.trim()) throw new BattleLlmError('Gewu 未返回有效内容');
 
     // Parse LLM JSON coordinates
     let llmJson: Object;
@@ -468,7 +473,7 @@ export class BattleApi {
       }
       llmJson = JSON.parse(raw) as Object;
     } catch (_e) {
-      throw new Error('Gewu 未返回有效JSON坐标');
+      throw new BattleLlmError('Gewu 未返回有效JSON坐标');
     }
 
     // Scale coordinates: NPU uses 0-1000 space (same as PIM)

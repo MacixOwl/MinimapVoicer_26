@@ -45,7 +45,16 @@ void OnChatResponse(void* context, const char* response)
             "finish_reason": null  // 'stop' on the last token
         }
     */
-    auto resp = json::parse(response);
+    if (!response) return;
+    json resp;
+    try {
+        // Gewu service may deliver malformed chunks; a C++ exception here
+        // would terminate the whole app. Skip the bad chunk instead.
+        resp = json::parse(response);
+    } catch (const std::exception& error) {
+        GEWU_LOGE("invalid response chunk, skipped: %{public}s", error.what());
+        return;
+    }
 
     // Accumulate streaming content
     if (resp.contains("message") && resp["message"].contains("content") &&
@@ -106,7 +115,13 @@ std::string AskGewuLLM(const std::string& inputJson)
     }
 
     // Parse input to extract model type and device for session init
-    json input = json::parse(inputJson);
+    json input;
+    try {
+        input = json::parse(inputJson);
+    } catch (const std::exception& error) {
+        GEWU_LOGE("invalid request json: %{public}s", error.what());
+        return R"({"code":4,"reason":"invalid request json"})";
+    }
     std::string modelType = input.value("type", "qwen3vl");
     std::string device = input.value("device", "knpu");
 
@@ -134,11 +149,8 @@ std::string AskGewuLLM(const std::string& inputJson)
     GEWU_LOGI("result: %{public}zu chars", result.size());
     GEWU_LOGI("result content: %{public}s", result.c_str());
 
-    // Destroy session after each request completes
-    if (g_session != -1) {
-        OH_QoS_GewuDestroySession(g_session);
-        g_session = -1;
-    }
+    // Session stays alive for the whole battle: created once at init,
+    // reused by every request, and destroyed only by DestroySession().
 
     json resp = {{"code", 0}, {"content", result}};
     return resp.dump(INDENT);

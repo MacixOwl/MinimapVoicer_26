@@ -9,6 +9,15 @@ export class CloudFrameExpiredError extends Error {
   }
 }
 
+/** LLM 返回无效内容(JSON 不合法/被截断/为空)时抛出。
+ * 与 CloudFrameExpiredError 同为非致命错误:跳过本帧,任务继续运行。 */
+export class BattleLlmError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'BattleLlmError';
+  }
+}
+
 export function assertCloudFrameFresh(capturedAt: number,
   maxAgeMs: number = CLOUD_FRAME_MAX_AGE_MS): void {
   const age = Date.now() - capturedAt;

@@ -2,7 +2,7 @@ import http from '@ohos.net.http';
 import { CloudImage } from './CloudImages';
 import { cloudBattlePrompt } from './GamePrompt';
 import { spokenBriefing } from './BattleBriefing';
-import { CLOUD_FRAME_MAX_AGE_MS, LIVE_FRAME_MAX_AGE_MS, CloudFrameExpiredError,
+import { CLOUD_FRAME_MAX_AGE_MS, LIVE_FRAME_MAX_AGE_MS, CloudFrameExpiredError, BattleLlmError,
   assertCloudFrameFresh, liveRequestBudgetMs } from './CloudTiming';
 
 export interface CloudBattleConfig {
@@ -185,7 +185,7 @@ export class CloudBattleApi {
       }
       let result: CloudChatReply;
       try { result = JSON.parse(response.result) as CloudChatReply; }
-      catch (_) { throw new Error('云端未返回有效JSON'); }
+      catch (_) { throw new BattleLlmError('云端未返回有效JSON'); }
       const input = result?.usage?.prompt_tokens;
       const output = result?.usage?.completion_tokens;
       if (typeof input === 'number' && typeof output === 'number' &&
@@ -195,8 +195,13 @@ export class CloudBattleApi {
         ++this.usageResponses;
       }
       const choice = result?.choices?.[0];
-      if (choice?.finish_reason === 'length') throw new Error('云端回复被截断，跳过播报');
-      let text = normalizeCloudBriefing(choice?.message?.content ?? '');
+      if (choice?.finish_reason === 'length') throw new BattleLlmError('云端回复被截断，跳过播报');
+      let text: string;
+      try {
+        text = normalizeCloudBriefing(choice?.message?.content ?? '');
+      } catch (error) {
+        throw new BattleLlmError(`云端回复无效，跳过本帧：${(error as Error).message}`);
+      }
       if ((!config.allyColor || config.allyColor === 'unknown') && /敌|我方|队友|友军/.test(text)) {
         text = '画面不清，暂不判断。';
       }
